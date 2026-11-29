@@ -142,6 +142,25 @@ python benchmarks/compare_engines.py --samples 20 --full
 See [the comparison script](benchmarks/compare_engines.py) for dependencies and
 cache preparation. Omit `--full` if the companion is not installed.
 
+### Memory and distribution size
+
+Measured on the same Intel Mac using the same one-page report. Peak RSS is the
+median of three fresh-process peaks from macOS `/usr/bin/time -l` (warmed TeX
+caches). Python rows include the interpreter; the `pdflatex` row uses the larger
+peak of its two sequential passes, not the sum.
+
+| Engine | Peak RSS | Distribution size on Intel macOS |
+| --- | ---: | --- |
+| FerriTeX fast | 31.2 MiB | 17.46 MiB wheel; 36.96 MiB unpacked payload |
+| FerriTeX full | 204.3 MiB | 37.40 MiB for both wheels; 85.68 MiB unpacked payload, plus bundle/cache |
+| `pdflatex` (TinyTeX-1 / TeX Live 2026) | 22.4 MiB | 5.13 MiB executable; about 235 MiB for the installed TinyTeX-1 tree |
+| Tectonic CLI 0.16.9 | 192.9 MiB | 16.06 MiB executable, excluding shared libraries and bundle/cache |
+
+The FerriTeX companion wheel accounts for 19.94 MiB of the combined download
+and includes its bundled native libraries. Wheel sizes exclude Python and vary
+by platform. A bare executable is not an install-size equivalent. The 171 MiB
+above is for the separate batch benchmark process, not a single compile.
+
 ## Safe deployment
 
 The fast renderer's in-memory asset world is **not a process sandbox**. Isolate
