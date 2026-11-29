@@ -1,0 +1,2 @@
+# Preserve upstream license text verbatim, including trailing blank lines.
+/crates/ferritex-core/assets/fonts/LICENSE-*.txt whitespace=-blank-at-eof

@@ -1,0 +1,86 @@
+\documentclass[letterpaper,11pt]{jakes_resume}
+\newcommand{\resumeItem}[1]{\item\small{#1}}
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-1pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\begin{document}
+
+\begin{center}
+  \textbf{\Huge John Doe} \\ \vspace{5pt}
+  \small +1 (555) 010-0100 $|$ \href{mailto:john.doe@example.com}{john.doe@example.com} $|$
+  \href{https://linkedin.com/in/johndoe}{linkedin.com/in/johndoe} $|$
+  \href{https://github.com/johndoe}{github.com/johndoe}
+\end{center}
+
+\section{Education}
+\resumeSubHeadingListStart
+  \resumeSubheading
+    {Massachusetts Institute of Technology}{Cambridge, MA}
+    {B.S. in Computer Science and Engineering; GPA: 4.8/5.0}{Sep. 2018 -- May 2022}
+    \resumeItemListStart
+      \resumeItem{Coursework: Distributed Systems, Compilers, Machine Learning, Algorithms}
+      \resumeItem{Teaching Assistant for 6.824 Distributed Systems (2 semesters)}
+    \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\section{Experience}
+\resumeSubHeadingListStart
+  \resumeSubheading
+    {Acme Corporation}{San Francisco, CA}
+    {Senior Software Engineer}{Jun. 2022 -- Present}
+    \resumeItemListStart
+      \resumeItem{Designed a document-compilation service handling 40M requests per day}
+      \resumeItem{Reduced p99 latency by 63\% by replacing a subprocess pipeline with an in-process engine}
+      \resumeItem{Mentored four engineers and led the migration to a service-oriented architecture}
+    \resumeItemListEnd
+  \resumeSubheading
+    {Initech}{Austin, TX}
+    {Software Engineering Intern}{May 2021 -- Aug. 2021}
+    \resumeItemListStart
+      \resumeItem{Built a TypeScript dashboard visualizing 2M+ daily events}
+      \resumeItem{Automated the release pipeline, cutting deploy time from 40 to 6 minutes}
+    \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\section{Projects}
+\resumeSubHeadingListStart
+  \resumeProjectHeading
+    {\textbf{FerriTeX} $|$ \emph{Rust, Python, Typst}}{2024 -- Present}
+    \resumeItemListStart
+      \resumeItem{An in-memory LaTeX-to-PDF engine that removes the 4\,GB TeX Live dependency}
+      \resumeItem{Compiles two-page documents in under 15\,ms, over 30$\times$ faster than pdflatex}
+    \resumeItemListEnd
+  \resumeProjectHeading
+    {\textbf{DistributedKV} $|$ \emph{Go, Raft, gRPC}}{2023}
+    \resumeItemListStart
+      \resumeItem{A fault-tolerant key-value store implementing the Raft consensus protocol}
+    \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0.15in, label={}]
+  \small{\item{
+    \textbf{Languages}{: Rust, Python, Go, TypeScript, C++, SQL} \\
+    \textbf{Frameworks}{: Tokio, PyO3, React, gRPC, PostgreSQL} \\
+    \textbf{Tools}{: Docker, Kubernetes, Terraform, GitHub Actions, Grafana}
+  }}
+\end{itemize}
+
+\end{document}

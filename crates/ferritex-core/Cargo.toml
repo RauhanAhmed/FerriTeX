@@ -1,0 +1,30 @@
+[package]
+name = "ferritex-core"
+description = "Pure-Rust, in-memory LaTeX-to-PDF engine. The heart of FerriTeX."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+typst = { workspace = true }
+typst-pdf = { workspace = true }
+tylax = { workspace = true }
+regex = { workspace = true }
+rayon = { workspace = true }
+time = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = "1"
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "compile"
+harness = false
+
+[lib]
+name = "ferritex_core"
+path = "src/lib.rs"

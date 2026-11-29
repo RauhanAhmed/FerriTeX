@@ -1,0 +1,38 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "ferritex-tectonic"
+version = "0.1.0"
+description = "Optional native TeX engine for FerriTeX, powered by Tectonic."
+readme = "../../README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rauhan Ahmed Siddiqui", email = "hello@rauhanahmed.in" }]
+keywords = ["latex", "pdf", "tex", "tectonic", "typesetting"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Rust",
+  "Topic :: Text Processing :: Markup :: LaTeX",
+]
+
+[project.urls]
+Homepage = "https://github.com/RauhanAhmed/FerriTeX"
+Repository = "https://github.com/RauhanAhmed/FerriTeX"
+Issues = "https://github.com/RauhanAhmed/FerriTeX/issues"
+
+[tool.maturin]
+python-source = "python"
+module-name = "ferritex_tectonic._ferritex_tectonic"
+manifest-path = "Cargo.toml"
+features = ["extension-module", "engine", "python"]
+strip = true

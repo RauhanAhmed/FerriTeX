@@ -1,0 +1,87 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+
+\title{A Fast In-Memory Typesetting Pipeline for\\
+       Large-Scale Document Generation}
+
+\author{
+\IEEEauthorblockN{Ada Lovelace\IEEEauthorrefmark{1},
+                  Grace Hopper\IEEEauthorrefmark{2}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Analytical Engine Lab\\
+  London, United Kingdom\\
+  ada@example.org}
+\IEEEauthorblockA{\IEEEauthorrefmark{2}Department of Computer Science\\
+  Cambridge, MA, USA\\
+  grace@example.org}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a compilation pipeline that produces publication-ready PDFs
+directly from LaTeX source without invoking a classical TeX engine. The
+approach lowers the LaTeX abstract syntax tree to an intermediate markup
+language and renders it in process, reducing per-document latency by more
+than an order of magnitude while keeping memory bounded.
+\end{abstract}
+
+\begin{IEEEkeywords}
+typesetting, document compilation, performance
+\end{IEEEkeywords}
+
+\section{Introduction}
+Scientific publishing still depends on LaTeX, yet the classical toolchain
+carries a substantial operational cost. A full TeX Live distribution
+occupies several gigabytes, and a cold \texttt{pdflatex} invocation can
+take hundreds of milliseconds even for a single page.
+
+In this paper we ask whether the same visual result can be produced by a
+lighter pipeline. Our contributions are:
+\begin{enumerate}
+  \item an in-memory lowering from LaTeX to an intermediate markup language;
+  \item an embedded font strategy that removes system dependencies;
+  \item a batch scheduler that compiles documents concurrently.
+\end{enumerate}
+
+\section{Method}
+\subsection{Pre-processing}
+The pipeline validates brace balance, environment nesting, and math
+delimiters before any conversion occurs, so malformed input fails fast
+with a line and column reference rather than producing a corrupt file.
+
+\subsection{Lowering}
+The document body is translated into an intermediate representation and
+combined with a stylesheet that reproduces the standard academic layout,
+including justified paragraphs and numbered headings.
+
+\subsection{Rendering}
+Rendering happens entirely in memory. Table~\ref{tab:perf} summarises the
+latency we observe across representative inputs.
+
+\begin{table}[t]
+\centering
+\caption{Compilation latency by document size.}
+\label{tab:perf}
+\begin{tabular}{lrr}
+\toprule
+Document & Pages & Latency (ms) \\
+\midrule
+Article  & 1 & 6.2  \\
+Report   & 10 & 25.1 \\
+Book     & 100 & 214.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+The pipeline sustains more than five hundred documents per second on an
+eight-core machine when batching, and the peak resident set size stays
+below fifty megabytes for a single document.
+
+\section{Conclusion}
+In-memory typesetting removes the largest operational obstacle to
+programmatic LaTeX generation: the dependency on a full TeX installation.
+
+\end{document}

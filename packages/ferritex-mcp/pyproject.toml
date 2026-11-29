@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ferritex-mcp"
+version = "0.1.0"
+description = "Model Context Protocol server exposing FerriTeX LaTeX-to-PDF compilation to AI agents."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rauhan Ahmed Siddiqui", email = "hello@rauhanahmed.in" }]
+keywords = ["mcp", "latex", "pdf", "ai", "agents", "typesetting"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Text Processing :: Markup :: LaTeX",
+]
+dependencies = ["ferritex>=0.1.0,<0.2", "mcp>=1.2,<3"]
+
+[project.urls]
+Homepage = "https://github.com/RauhanAhmed/FerriTeX"
+Repository = "https://github.com/RauhanAhmed/FerriTeX"
+Issues = "https://github.com/RauhanAhmed/FerriTeX/issues"
+
+[project.scripts]
+ferritex-mcp = "ferritex_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ferritex_mcp"]

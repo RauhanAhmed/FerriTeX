@@ -1,0 +1,44 @@
+\documentclass{article}
+\usepackage{booktabs}
+\usepackage{multirow}
+\begin{document}
+\section{Tables}
+
+A simple three-column table with booktabs rules:
+
+\begin{table}[htbp]
+\centering
+\caption{Latency by engine and document size.}
+\label{tab:latency}
+\begin{tabular}{lrrr}
+\toprule
+Engine & 1 page & 10 pages & 100 pages \\
+\midrule
+FerriTeX (fast) & 6.2 & 11.4 & 92.1 \\
+FerriTeX (full) & 180.5 & 412.7 & 3\,840.2 \\
+pdflatex & 240.9 & 690.3 & 6\,120.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Spans}
+
+Merged cells with \texttt{multicolumn} and \texttt{multirow}:
+
+\begin{table}[htbp]
+\centering
+\caption{Combined header and row spans.}
+\begin{tabular}{|l|c|r|}
+\hline
+\multicolumn{2}{|c|}{\textbf{Measurement}} & \textbf{Unit} \\
+\hline
+\multirow{2}{*}{Latency} & median & ms \\
+                          & p95    & ms \\
+\hline
+\multirow{2}{*}{Memory}  & peak      & MB \\
+                          & per-compile & KB \\
+\hline
+\end{tabular}
+\end{table}
+
+\end{document}

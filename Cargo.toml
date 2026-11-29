@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ferritex-core",
+    "crates/ferritex-py",
+    "crates/ferritex-tectonic",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+authors = ["Rauhan Ahmed Siddiqui <hello@rauhanahmed.in>"]
+repository = "https://github.com/RauhanAhmed/FerriTeX"
+homepage = "https://github.com/RauhanAhmed/FerriTeX"
+keywords = ["latex", "pdf", "typst", "typesetting", "compiler"]
+categories = ["text-processing", "compilers"]
+
+[workspace.dependencies]
+typst = "0.14.2"
+typst-pdf = "0.14.2"
+tylax = "0.3.8"
+regex = "1.11"
+rayon = "1.10"
+time = "0.3"
+tempfile = "3.23"
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"
+
+[profile.bench]
+inherits = "release"

@@ -1,0 +1,30 @@
+[package]
+name = "ferritex-tectonic"
+description = "Full-compatibility TeX engine for FerriTeX, backed by Tectonic."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+
+[lib]
+name = "_ferritex_tectonic"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+pyo3 = { workspace = true, optional = true }
+tempfile = { workspace = true }
+tectonic = { version = "0.17", optional = true }
+
+[features]
+default = []
+# The real TeX interpreter. Turn this off to build a lightweight stub on
+# platforms where Tectonic's C dependencies are unavailable.
+engine = ["dep:tectonic"]
+# Python bindings for the `ferritex[full]` wheel.
+python = ["dep:pyo3"]
+extension-module = ["pyo3/extension-module"]

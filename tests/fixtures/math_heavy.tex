@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\title{Foundations of Computational Typography}
+\author{Ada Lovelace \and Alan Turing}
+\date{2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We develop a unified framework for the analysis of typesetting systems,
+proving that every well-formed document admits a unique optimal layout
+under the Knuth--Plass line-breaking model.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+The problem of optimal line breaking was first posed by Knuth and Plass
+\cite{knuth1984}. In this work we extend their framework to the domain of
+mixed inline and display mathematics. Consider a paragraph of width $w$
+and a sequence of boxes with natural widths $b_1, \dots, b_n$.
+
+The central quantity of interest is the total demerits
+\begin{equation}\label{eq:demerits}
+  D = \sum_{i=1}^{n} \left( \frac{w - \sum_{j \in L_i} b_j}{\text{stretch}} \right)^{2},
+\end{equation}
+where $L_i$ denotes the set of boxes on line $i$.
+
+\section{Mathematical Preliminaries}\label{sec:math}
+We write $\alpha, \beta, \gamma$ for scalars and $\mathbf{v}, \mathbf{u}$
+for vectors. The inner product is denoted
+$\langle \mathbf{v}, \mathbf{u} \rangle = \sum_i v_i u_i$.
+
+\begin{lemma}[Cauchy--Schwarz]
+For all vectors $\mathbf{u}, \mathbf{v} \in \mathbb{R}^n$,
+\begin{equation}
+  |\langle \mathbf{u}, \mathbf{v} \rangle| \leq \|\mathbf{u}\| \, \|\mathbf{v}\|.
+\end{equation}
+\end{lemma}
+
+\subsection{Integral Identities}
+A classical result states that
+\begin{equation}
+  \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}.
+\end{equation}
+The gamma function extends the factorial via
+\begin{equation}
+  \Gamma(z) = \int_0^\infty t^{z-1} e^{-t}\,dt, \qquad \Re(z) > 0.
+\end{equation}
+
+\subsection{Linear Algebra}
+Matrix operations form the backbone of numerical linear algebra:
+\begin{equation}
+  A = \begin{pmatrix}
+    a_{11} & a_{12} & \cdots & a_{1n} \\
+    a_{21} & a_{22} & \cdots & a_{2n} \\
+    \vdots & \vdots & \ddots & \vdots \\
+    a_{m1} & a_{m2} & \cdots & a_{mn}
+  \end{pmatrix}.
+\end{equation}
+
+Multiline derivations use the \texttt{align} environment:
+\begin{align}
+  (a + b)^2 &= a^2 + 2ab + b^2 \\
+  (a - b)^2 &= a^2 - 2ab + b^2 \\
+  a^2 - b^2 &= (a + b)(a - b).
+\end{align}
+
+Piecewise definitions use \texttt{cases}:
+\begin{equation}
+  f(x) = \begin{cases}
+    x^2 & \text{if } x \geq 0, \\
+    -x^2 & \text{if } x < 0.
+  \end{cases}
+\end{equation}
+
+\section{Complexity Analysis}
+Let $T(n)$ denote the running time on an input of size $n$. We have the
+recurrence $T(n) = 2T(n/2) + \mathcal{O}(n)$, whose solution is
+$T(n) = \mathcal{O}(n \log n)$ by the master theorem.
+
+\section{Conclusion}\label{sec:conclusion}
+We have shown that optimal typesetting reduces to a convex optimization
+problem with a closed-form solution.
+
+\begin{thebibliography}{9}
+\bibitem{knuth1984} D.~E. Knuth and M.~F. Plass.
+  \emph{Breaking Paragraphs into Lines}. Software: Practice and Experience, 1981.
+\end{thebibliography}
+
+\end{document}

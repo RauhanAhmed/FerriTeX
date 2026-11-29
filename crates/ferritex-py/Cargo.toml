@@ -1,0 +1,26 @@
+[package]
+name = "ferritex"
+description = "In-memory, Rust-backed LaTeX-to-PDF compiler for Python and AI agents. No TeX Live required."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+
+[lib]
+name = "ferritex"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+ferritex-core = { path = "../ferritex-core", version = "0.1.0" }
+pyo3 = { workspace = true }
+
+[features]
+# `maturin` and `cargo build --features extension-module` enable this; plain
+# `cargo build` must not, or the test harness fails to link against libpython.
+default = []
+extension-module = ["pyo3/extension-module"]

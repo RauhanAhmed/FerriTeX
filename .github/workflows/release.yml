@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python .github/scripts/check_release.py
+
+  wheels:
+    name: Wheels (${{ matrix.target }})
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: PyO3/maturin-action@v1
+        name: Build fast wheel
+        with:
+          target: ${{ matrix.target }}
+          manylinux: '2_28'
+          args: --locked --release --out wheelhouse
+
+      - name: Install companion dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install icu4c@78 graphite2 freetype pkgconf
+          export PKG_CONFIG_PATH="$(brew --prefix icu4c@78)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+          pkg-config --exists icu-uc
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> "$GITHUB_ENV"
+          echo "MACOSX_DEPLOYMENT_TARGET=15.0" >> "$GITHUB_ENV"
+      - name: Install companion dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          vcpkg install --classic 'harfbuzz[graphite2]:x64-windows-static-release' \
+            freetype:x64-windows-static-release icu:x64-windows-static-release \
+            graphite2:x64-windows-static-release fontconfig:x64-windows-static-release
+          echo "TECTONIC_DEP_BACKEND=vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_ROOT=$VCPKG_INSTALLATION_ROOT" >> "$GITHUB_ENV"
+          echo "VCPKGRS_TRIPLET=x64-windows-static-release" >> "$GITHUB_ENV"
+      - uses: PyO3/maturin-action@v1
+        name: Build and repair companion wheel
+        with:
+          target: ${{ matrix.target }}
+          manylinux: '2_28'
+          working-directory: crates/ferritex-tectonic
+          args: --locked --release --auditwheel repair --out ../../wheelhouse
+          before-script-linux: |
+            dnf install -y dnf-plugins-core
+            dnf config-manager --set-enabled powertools
+            dnf install -y epel-release
+            dnf install -y pkgconf-pkg-config freetype-devel fontconfig-devel libicu-devel graphite2-devel
+
+      - name: Install both wheels and exercise the native engines
+        shell: bash
+        run: |
+          python -m pip install --only-binary=:all: --no-index --find-links=wheelhouse 'ferritex[full]'
+          python -c 'import ferritex_tectonic; assert ferritex_tectonic.available'
+          python -m pip install pytest pypdf
+          python -m pytest tests/integration/test_full_engine.py tests/integration/test_fixtures.py
+          ferritex --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.target }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  sources:
+    name: Source and MCP distributions
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build packages
+        run: |
+          python -m pip install 'maturin>=1.9.4,<2' build twine
+          maturin sdist --out dist
+          (cd crates/ferritex-tectonic && maturin sdist --out ../../dist)
+          python -m build packages/ferritex-mcp --outdir dist
+          python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sources
+          path: dist/*
+          if-no-files-found: error
+
+  smoke:
+    name: Clean Linux install (${{ matrix.os }})
+    needs: [wheels, sources]
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: wheelhouse
+          pattern: wheels-*
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: sources
+          path: wheelhouse
+      - name: Install artifacts without Rust or TeX Live
+        run: |
+          docker run --rm -v "$PWD/wheelhouse:/wheels:ro" -v "$PWD/tests:/tests:ro" \
+            python:3.12-slim sh -ec '
+              ! command -v pdflatex
+              ! command -v cargo
+              python -m pip install --only-binary=:all: --no-index --find-links=/wheels "ferritex[full]"
+              python -c "import ferritex_tectonic; assert ferritex_tectonic.available"
+              python -m pip install pytest pypdf /wheels/ferritex_mcp-*.whl
+              python -m pytest -p no:cacheprovider /tests/integration/test_fixtures.py /tests/integration/test_full_engine.py
+              python -c "from ferritex_mcp.server import mcp; assert mcp is not None"
+            '
+
+  publish:
+    name: Publish to PyPI
+    needs: smoke
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist

@@ -1,0 +1,32 @@
+\documentclass{article}
+\usepackage{graphicx}
+\title{Figures and Images}
+\author{Asset Pipeline}
+\begin{document}
+\maketitle
+
+\section{Referenced figures}
+Inline images are resolved from the in-memory asset map, so nothing is read
+from disk during compilation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/plot.png}
+\caption{A raster figure loaded from the asset map.}
+\label{fig:plot}
+\end{figure}
+
+Figure~\ref{fig:plot} is included by relative path. The extension may also be
+omitted, in which case FerriTeX probes common image extensions.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.3\linewidth]{diagram}
+\caption{An image referenced without an extension.}
+\end{figure}
+
+\section{Multiple figures}
+Two figures can sit on the same page as long as their combined height fits
+inside the text block.
+
+\end{document}

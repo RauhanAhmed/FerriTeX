@@ -1,0 +1,22 @@
+\documentclass{myuniversity}
+\usepackage{amsmath}
+\title{A Local Class Document}
+\author{Departmental Template}
+\begin{document}
+\maketitle
+
+\section{Using a supplied class}
+This document relies on \texttt{myuniversity.cls}, which is passed through the
+in-memory asset map. FerriTeX inlines the class's macro definitions so that
+commands like \universityname{} and \deptname{} expand correctly without a
+TeX installation.
+
+\section{Macros from the class}
+The department offers programmes in \deptname{}. The official name of the
+institution is \universityname{}.
+
+\begin{equation}
+  \grad f = \sum_{i=1}^{n} \pd{f}{x_i} \hat{e}_i
+\end{equation}
+
+\end{document}

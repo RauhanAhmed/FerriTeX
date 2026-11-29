@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\section{A diagram}
+TikZ pictures cannot be transpiled by the fast in-memory engine because they
+require a full TeX interpreter.
+
+\begin{tikzpicture}
+  \draw[thick, ->] (0,0) -- (2,0);
+  \draw[thick, ->] (0,0) -- (0,2);
+  \draw (0.5,0.5) circle (0.4);
+\end{tikzpicture}
+
+\end{document}
