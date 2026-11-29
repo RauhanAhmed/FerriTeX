@@ -60,12 +60,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          vcpkg install --classic 'harfbuzz[graphite2]:x64-windows-static-release' \
-            freetype:x64-windows-static-release icu:x64-windows-static-release \
-            graphite2:x64-windows-static-release fontconfig:x64-windows-static-release
+          # Statically link the libraries, but share the dynamic MSVC runtime
+          # used by Rust, the XeTeX C++ objects, and CPython.
+          triplet=x64-windows-static-md
+          vcpkg install --classic --triplet "$triplet" \
+            'harfbuzz[graphite2]' freetype icu graphite2 fontconfig
           echo "TECTONIC_DEP_BACKEND=vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_ROOT=$VCPKG_INSTALLATION_ROOT" >> "$GITHUB_ENV"
-          echo "VCPKGRS_TRIPLET=x64-windows-static-release" >> "$GITHUB_ENV"
+          echo "VCPKGRS_TRIPLET=$triplet" >> "$GITHUB_ENV"
       - uses: PyO3/maturin-action@v1
         name: Build and repair companion wheel
         with:
