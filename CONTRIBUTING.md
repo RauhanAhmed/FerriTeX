@@ -97,7 +97,11 @@ Conventional Commits, imperative mood, subject under 50 characters. Explain the
 Run the Release workflow manually to build and smoke-test the platform matrix
 without publishing. Before tagging, update the Cargo workspace and all three
 Python versions, finalize the changelog, review bundled notices, and configure
-PyPI Trusted Publishing for all three distributions. Only a matching `v*` tag
+PyPI Trusted Publishing for all three distributions. For each publisher, use
+owner `RauhanAhmed`, repository `FerriTeX`, and workflow `release.yml`.
+The environment must be `pypi` for `ferritex`, `pypi-tectonic` for
+`ferritex-tectonic`, and `pypi-mcp` for `ferritex-mcp`.
+Only a matching `v*` tag
 can publish, after the artifact gates pass. Wildcard tag matching is not a
 substitute for reviewing the tagged commit.
 
