@@ -108,15 +108,39 @@ The single-document timings come from a warm process: 250 runs for the short
 report and five passes over the generated corpus. Batch throughput is from one
 timed batch, with about 171 MiB of peak RSS for the Python benchmark process up
 to that point. These are local measurements, not cold-start or cross-engine
-results. `pdflatex` was not installed for this run.
+results. `pdflatex` was not installed for this batch run.
 
 ```bash
 python benchmarks/bench_compile.py --docs 100 --repeat 5 --no-pdflatex
 cargo bench -p ferritex-core
 ```
 
-Remove `--no-pdflatex` to include that baseline when available. Use the same
-inputs across engines and check the rendered content as well as timing.
+### Same report, four engine configurations
+
+In a separate run on the same machine, FerriTeX fast had **about 130× lower
+median latency than the two-pass `pdflatex` workflow** on this one-page report.
+
+| Engine | Median | p95 |
+| --- | ---: | ---: |
+| FerriTeX fast (in process) | 4.10 ms | 4.94 ms |
+| `pdflatex` (TeX Live 2026, two CLI passes) | 532.87 ms | 606.56 ms |
+| Tectonic 0.16.9 CLI (cached bundle) | 4,295.00 ms | 6,046.23 ms |
+| FerriTeX full (embedded Tectonic 0.17, warm cache) | 1,193.91 ms | 1,421.46 ms |
+
+Each row is 20 timed runs after warm-up on the same LaTeX source. The report
+contains a table cross-reference, so `pdflatex` runs twice to resolve it.
+CLI timings include process startup and PDF writes; the embedded timings cover
+the Python call through PDF bytes. All outputs had one page, contained the
+expected headings and caption, and had no visible unresolved reference marker.
+This is a workflow comparison, not a claim of identical layout, engine-only
+speed, or a universal speedup. The two Tectonic rows use different versions.
+
+```bash
+python benchmarks/compare_engines.py --samples 20 --full
+```
+
+See [the comparison script](benchmarks/compare_engines.py) for dependencies and
+cache preparation. Omit `--full` if the companion is not installed.
 
 ## Safe deployment
 
