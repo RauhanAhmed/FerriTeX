@@ -5,15 +5,25 @@
   <p>Created by <a href="https://rauhanahmed.in">Rauhan Ahmed Siddiqui</a> · <a href="https://github.com/RauhanAhmed">GitHub</a></p>
 </div>
 
-[![CI](https://github.com/RauhanAhmed/FerriTeX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RauhanAhmed/FerriTeX/actions/workflows/ci.yml)
-[![Wheel builds](https://github.com/RauhanAhmed/FerriTeX/actions/workflows/release.yml/badge.svg)](https://github.com/RauhanAhmed/FerriTeX/actions/workflows/release.yml)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB)](#install)
-[![MIT](https://img.shields.io/badge/license-MIT-0E7C61)](LICENSE)
+<p align="center">
+  <a href="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/release.yml"><img alt="Wheel builds" src="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/release.yml/badge.svg"></a>
+  <a href="https://github.com/RauhanAhmed/FerriTeX#install"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB"></a>
+  <a href="https://github.com/RauhanAhmed/FerriTeX/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0E7C61"></a>
+</p>
 
 Your notebook, CI job, or agent already has the LaTeX. It shouldn't need a
 system-wide typesetting installation just to render a résumé, a report, or an
 equation-rich handout. FerriTeX gives Python and Rust an in-process PDF pipeline,
 with a CLI for files and an MCP server for agent workflows.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RauhanAhmed/FerriTeX/main/docs/assets/demo-batch.gif" alt="50-report batch on an Intel Mac: FerriTeX 0.10 seconds, six-worker pdfLaTeX 3.30 seconds, sequential pdfLaTeX 14.91 seconds" width="960">
+</p>
+
+<p align="center">
+  <sub>Same 50 generated reports, median of three warm runs on an Intel i7-9750H Mac. This compares workflows, not identical layouts. <a href="https://github.com/RauhanAhmed/FerriTeX/tree/main/benchmarks#reproduce-the-readme-demo">Method and reproduction</a>.</sub>
+</p>
 
 ## LaTeX in. PDF out.
 
