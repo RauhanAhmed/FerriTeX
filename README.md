@@ -92,12 +92,33 @@ discover directly referenced local assets under the source directory, reject
 symlinks and out-of-root paths, and enforce a 50 MiB discovery budget. Use
 `include_sibling_assets=False` or `--no-sibling-assets` to disable discovery.
 
-## Performance and safe deployment
+## Benchmarks
 
-Run `cargo bench -p ferritex-core` for native benchmarks or
-`python benchmarks/bench_compile.py` for Python latency and batch throughput.
-The latter compares with `pdflatex` when it is installed. For meaningful
-comparisons, use the same inputs and check the rendered content, not only timing.
+On a six-core Intel Core i7-9750H Mac running macOS 26.2 and CPython 3.13.7,
+FerriTeX's release-mode fast engine rendered a one-page technical report in
+**9.4 ms median** and compiled a **100-document batch in 0.70 s**.
+
+| Workload | Median | p95 | Batch throughput |
+| --- | ---: | ---: | ---: |
+| One-page report with prose, an equation, and a table | 9.4 ms | 18.6 ms | — |
+| 100 generated academic reports, compiled one at a time | 13.4 ms | 22.2 ms | — |
+| The same 100 reports through `compile_batch` | — | — | 144 docs/s |
+
+The single-document timings come from a warm process: 250 runs for the short
+report and five passes over the generated corpus. Batch throughput is from one
+timed batch, with about 171 MiB of peak RSS for the Python benchmark process up
+to that point. These are local measurements, not cold-start or cross-engine
+results. `pdflatex` was not installed for this run.
+
+```bash
+python benchmarks/bench_compile.py --docs 100 --repeat 5 --no-pdflatex
+cargo bench -p ferritex-core
+```
+
+Remove `--no-pdflatex` to include that baseline when available. Use the same
+inputs across engines and check the rendered content as well as timing.
+
+## Safe deployment
 
 The fast renderer's in-memory asset world is **not a process sandbox**. Isolate
 untrusted work with CPU, memory, and time limits. With MCP, set

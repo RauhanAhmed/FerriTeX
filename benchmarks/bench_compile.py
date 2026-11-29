@@ -29,10 +29,10 @@ CORPUS_SECTIONS = 4
 
 
 def typical_document() -> str:
-    """A representative two-page paper with math, a table, and prose."""
+    """A short paper with math, a table, and prose."""
     return r"""\documentclass{article}
 \usepackage{amsmath,amssymb,booktabs}
-\title{A Representative Two-Page Document}
+\title{A Short Technical Report}
 \author{FerriTeX Benchmark Suite}
 \begin{document}
 \maketitle
@@ -179,7 +179,7 @@ def measure_fast(documents: list[str], repeat: int) -> Report:
 
 
 def measure_typical(repeat: int) -> Stats:
-    """Latency for the representative two-page document the README cites."""
+    """Warm latency for the short technical report."""
     document = typical_document()
     for _ in range(5):
         ferritex.compile(document)
@@ -304,6 +304,8 @@ def main() -> int:
         "--svg", type=Path, default=Path("benchmarks/results.svg"), help="speedup chart path"
     )
     args = parser.parse_args()
+    if args.docs < 1 or args.repeat < 1:
+        parser.error("--docs and --repeat must be positive")
 
     documents = [academic_document(i) for i in range(args.docs)]
 
@@ -319,7 +321,7 @@ def main() -> int:
     table = markdown_table(reports)
     print()
     print(
-        f"Representative two-page document: p50 {typical.p50_ms:.1f} ms, "
+        f"Short technical report: p50 {typical.p50_ms:.1f} ms, "
         f"p95 {typical.p95_ms:.1f} ms, {typical.pages} page(s)"
     )
     print()
@@ -335,7 +337,16 @@ def main() -> int:
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(
-            json.dumps({"reports": [asdict(r) for r in reports]}, indent=2), encoding="utf-8"
+            json.dumps(
+                {
+                    "repeat": args.repeat,
+                    "short_report": asdict(typical),
+                    "reports": [asdict(r) for r in reports],
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
         )
         print(f"results written to {args.json}")
     return 0
