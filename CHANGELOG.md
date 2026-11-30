@@ -23,5 +23,6 @@ Notable changes are recorded here using [Keep a Changelog](https://keepachangelo
 - Text subscript, superscript, and grouped-color conversion.
 - Referenced asset discovery for local classes, images, and nested includes.
 - Python 3.10 stable-ABI compatibility and structured fallback diagnostics.
+- PyPI metadata validation so the `ferritex` distribution publishes cleanly.
 - Hyperlink styling and equation references in fast mode. Packages such as
   `wrapfig` now report an unsupported feature so `auto` can use the full engine.
