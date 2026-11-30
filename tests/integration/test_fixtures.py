@@ -128,6 +128,88 @@ def test_custom_class_macros_expanded() -> None:
     assert "\\universityname" not in text
 
 
+@pytest.mark.parametrize(
+    ("name", "content", "layout"),
+    [
+        (
+            "overleaf_titlesec_cv.tex",
+            ("Jordan Kim", "Maintained data quality tools", "2020", "Selected Projects", "QGIS"),
+            ("#003366", "numbering: none", "#v(-10pt)", "#columns(2, gutter: 12pt)", "70%"),
+        ),
+        (
+            "overleaf_minipage_cv.tex",
+            ("Morgan Rivera", "Portland, OR", "City Mobility Lab", "B.S. in Statistics"),
+            ('"Inter"', '"Font Awesome 6 Free"', '"Font Awesome 6 Brands"', "#grid(columns:"),
+        ),
+        (
+            "overleaf_modern_report.tex",
+            ("Field Methods Lab", "Autumn 2026", "Quality check", "daily_mean", "Page 1"),
+            ("#EFF8FA", "#185A70", "```python\ndef daily_mean", "first-line-indent: (amount: 0pt"),
+        ),
+        (
+            "overleaf_stem_paper.tex",
+            ("20 Hz", "Averaging bound", "Proof", "Reference instrument", "750"),
+            ("1fr", "Lemma 1", "square.stroked"),
+        ),
+    ],
+)
+def test_modern_overleaf_content_and_layout(
+    name: str, content: tuple[str, ...], layout: tuple[str, ...]
+) -> None:
+    pdf, result = compile_fixture(name)
+    text = " ".join(pdf_text(pdf).split())
+    assert result.page_count == 1
+    assert not result.warnings, result.warnings
+    assert result.typst_source is not None
+    for expected in content:
+        assert expected in text
+    for expected in layout:
+        assert expected in result.typst_source
+    for leak in (r"\titleformat", r"\definecolor", r"\faPhone", r"\qty", "&", "ZZFERRITEX"):
+        assert leak not in text
+    assert "ZZFERRITEX" not in result.typst_source
+    if name.endswith("_cv.tex"):
+        assert not pdf_text(pdf).strip().endswith("\n1")
+
+
+def test_wrapfig_routes_to_full_when_available() -> None:
+    source = fixture_path("overleaf_wrapfig.tex").read_text(encoding="utf-8")
+    with pytest.raises(ferritex.UnsupportedFeatureError) as info:
+        ferritex.compile_detailed(source, engine="fast")
+    assert info.value.feature == "package:wrapfig"
+
+    if ferritex._full_backend() is None:
+        with pytest.raises(ferritex.UnsupportedFeatureError) as auto:
+            ferritex.compile_detailed(source, engine="auto")
+        assert auto.value.feature == info.value.feature
+    else:
+        result = ferritex.compile_detailed(source, engine="auto")
+        assert result.engine_used == "full"
+        assert "Figure 1: Site marker" in " ".join(pdf_text(result.pdf).split())
+
+
+@pytest.mark.parametrize(
+    "package",
+    (
+        "pdfpages",
+        "rotating",
+        "pdflscape",
+        "algorithm2e",
+        "forest",
+        "circuitikz",
+        "chemfig",
+        "biblatex",
+    ),
+)
+def test_unimplemented_layout_packages_report_unsupported(package: str) -> None:
+    source = (
+        rf"\documentclass{{article}}\usepackage{{{package}}}\begin{{document}}Text.\end{{document}}"
+    )
+    with pytest.raises(ferritex.UnsupportedFeatureError) as info:
+        ferritex.compile_detailed(source, engine="fast")
+    assert info.value.feature == f"package:{package}"
+
+
 @pytest.mark.parametrize("name", FAILING_FIXTURES)
 def test_failing_fixtures_raise_structured_errors(name: str) -> None:
     source = fixture_path(name)

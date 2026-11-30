@@ -11,6 +11,16 @@ use regex::Regex;
 
 use crate::error::{FerriError, Result};
 
+mod body;
+mod containers;
+mod preamble;
+mod table;
+pub(crate) use preamble::parse_color_expression;
+
+pub use body::ListSpec;
+pub use preamble::{FontFamily, HeadingFormat, ListStyle, ParStyle, Style, TableSpec};
+pub(crate) use table::apply_specs as apply_table_specs;
+
 /// Built-in Tier-1 class shims.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shim {
@@ -81,35 +91,154 @@ pub struct PreparedDocument {
     pub warnings: Vec<String>,
     /// Raw Typst snippets keyed by placeholder index.
     pub raw_blocks: Vec<String>,
+    /// Opening Typst syntax for container environments, keyed by sentinel index.
+    pub raw_open: Vec<String>,
+    /// Closing Typst syntax for container environments, keyed by sentinel index.
+    pub raw_close: Vec<String>,
     /// The resolved asset map (normalised keys).
     pub assets: HashMap<String, Vec<u8>>,
+    /// `\definecolor` / `\colorlet` declarations, as Typst `let` bindings.
+    pub colors: Vec<(String, String)>,
+    /// Per-level `\titleformat` overrides. Index 0 is `\section`.
+    pub heading_styles: Vec<Option<HeadingFormat>>,
+    /// Typst page numbering pattern, or `"none"`.
+    pub page_numbering: Option<String>,
+    /// Typst expression for the running header, if any.
+    pub page_header: Option<String>,
+    /// Typst expression for the running footer, if any.
+    pub page_footer: Option<String>,
+    /// Stroke width for the rule under a `fancyhdr` header.
+    pub headrule: Option<String>,
+    /// Paragraph-level typography.
+    pub par: ParStyle,
+    /// Default list geometry.
+    pub list: ListStyle,
+    /// Base family selected by the preamble.
+    pub font_family: FontFamily,
+    /// Proportional cell inset derived from `\arraystretch`.
+    pub table_inset: Option<String>,
+    /// `\newtheorem` declarations: `(environment, printed label)`.
+    pub theorems: Vec<(String, String)>,
+    /// Table geometry in source order, paired with generated Typst tables.
+    pub table_specs: Vec<TableSpec>,
+    /// List options in source order, paired with generated Typst lists.
+    pub list_specs: Vec<ListSpec>,
 }
 
 impl PreparedDocument {
-    /// Replace `ZZFERRITEXBLOCKZZ<n>ZZ` placeholders with raw Typst snippets.
+    /// Replace raw Typst placeholders and container sentinels in one pass.
     pub fn expand_raw_blocks(&self, typst: &str) -> String {
-        let mut out = typst.to_string();
-        for (index, block) in self.raw_blocks.iter().enumerate() {
-            out = out.replace(&placeholder(index), block);
-        }
-        out
+        expand_tokens(typst, &self.raw_blocks, &self.raw_open, &self.raw_close)
     }
 }
 
+/// Marker prefix for inline raw Typst placeholders.
+const BLOCK_MARK: &str = "ZZFERRITEXBLOCKZZ";
+/// Marker prefix that opens a container environment.
+const OPEN_MARK: &str = "ZZFERRITEXOPEN";
+/// Marker prefix that closes a container environment.
+const CLOSE_MARK: &str = "ZZFERRITEXCLOSE";
+/// Every marker ends with this suffix after its decimal index.
+const MARK_SUFFIX: &str = "ZZ";
+
 fn placeholder(index: usize) -> String {
-    format!("ZZFERRITEXBLOCKZZ{index}ZZ")
+    format!("{BLOCK_MARK}{index}{MARK_SUFFIX}")
+}
+
+fn open_token(index: usize) -> String {
+    format!("{OPEN_MARK}{index}{MARK_SUFFIX}")
+}
+
+fn close_token(index: usize) -> String {
+    format!("{CLOSE_MARK}{index}{MARK_SUFFIX}")
+}
+
+/// Apply non-overlapping source edits without shifting the remaining input for each edit.
+fn apply_edits(source: &str, mut edits: Vec<(usize, usize, String)>) -> String {
+    edits.sort_by_key(|&(start, end, _)| (start, end));
+    let mut out = String::with_capacity(source.len());
+    let mut cursor = 0;
+    for (start, end, replacement) in edits {
+        debug_assert!(cursor <= start, "overlapping source edits");
+        if start < cursor {
+            continue;
+        }
+        out.push_str(&source[cursor..start]);
+        out.push_str(&replacement);
+        cursor = end;
+    }
+    out.push_str(&source[cursor..]);
+    out
 }
 
 /// A sink for raw Typst that must survive LaTeX → Typst conversion untouched.
 #[derive(Default)]
-struct RawBlocks(Vec<String>);
+pub(crate) struct RawBlocks {
+    inline: Vec<String>,
+    open: Vec<String>,
+    close: Vec<String>,
+}
 
 impl RawBlocks {
-    fn push(&mut self, typst: impl Into<String>) -> String {
-        let index = self.0.len();
-        self.0.push(typst.into());
+    /// Expand every marker in `typst`, used by unit tests.
+    #[cfg(test)]
+    pub(crate) fn expand(&self, typst: &str) -> String {
+        expand_tokens(typst, &self.inline, &self.open, &self.close)
+    }
+
+    pub(crate) fn push(&mut self, typst: impl Into<String>) -> String {
+        let index = self.inline.len();
+        self.inline.push(typst.into());
         placeholder(index)
     }
+
+    /// Register a container pair and return its `(open, close)` markers.
+    ///
+    /// The inner LaTeX stays in place, so it still goes through the converter
+    /// exactly once; only the environment boundaries become raw Typst.
+    pub(crate) fn push_container(
+        &mut self,
+        open: impl Into<String>,
+        close: impl Into<String>,
+    ) -> (String, String) {
+        let index = self.open.len();
+        self.open.push(open.into());
+        self.close.push(close.into());
+        (open_token(index), close_token(index))
+    }
+}
+
+/// Expand every marker in a single left-to-right scan.
+fn expand_tokens(typst: &str, inline: &[String], open: &[String], close: &[String]) -> String {
+    let mut out = String::with_capacity(typst.len() + inline.len() * 24);
+    let mut rest = typst;
+    while let Some(start) = rest.find("ZZFERRITEX") {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        let mut replaced = false;
+        for (mark, table) in [(BLOCK_MARK, inline), (OPEN_MARK, open), (CLOSE_MARK, close)] {
+            if let Some(after) = tail.strip_prefix(mark) {
+                if let Some(end) = after.find(MARK_SUFFIX) {
+                    if let Ok(index) = after[..end].parse::<usize>() {
+                        if let Some(value) = table.get(index) {
+                            out.push_str(value);
+                            rest = &after[end + MARK_SUFFIX.len()..];
+                            replaced = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if !replaced {
+            // Not one of ours: emit the first byte and keep scanning.
+            let ch = tail.chars().next().unwrap();
+            out.push(ch);
+            rest = &tail[ch.len_utf8()..];
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Pre-process `latex` into a [`PreparedDocument`].
@@ -147,7 +276,14 @@ pub fn preprocess(
     // Strip comments *before* locating document boundaries: comment removal
     // shortens the string, so offsets computed on the raw source would not be
     // valid for the stripped text (and could even be out of bounds).
-    let stripped = strip_comments(&latex);
+    let mut raw = RawBlocks::default();
+    let protected =
+        if latex.contains("\\lst") || latex.contains("\\verb") || latex.contains("{lstlisting}") {
+            containers::rewrite_verbatim(&latex, &mut raw)
+        } else {
+            latex
+        };
+    let stripped = strip_comments(&protected);
 
     // ---- document boundaries -------------------------------------------------
     let (begin, body_start) = find_begin_document(&stripped).ok_or_else(|| {
@@ -182,6 +318,9 @@ pub fn preprocess(
 
     // ---- unsupported primitives ---------------------------------------------
     scan_unsupported(&stripped)?;
+
+    // ---- packages and layout declarations ------------------------------------
+    let mut style = preamble::parse_style(&stripped, &mut warnings)?;
 
     // ---- class and options ---------------------------------------------------
     let (class, class_options) = parse_document_class(&preamble);
@@ -236,27 +375,7 @@ pub fn preprocess(
                     );
                 }
                 "hyperref" => hyperref = true,
-                "babel" | "polyglossia" => {
-                    // Language selection is handled by the Typst text rules.
-                }
-                "inputenc" | "fontenc" | "lmodern" | "microtype" | "amsmath" | "amssymb"
-                | "amsthm" | "mathtools" | "graphicx" | "booktabs" | "xcolor" | "array"
-                | "multirow" | "url" | "enumitem" | "caption" | "subcaption" | "float"
-                | "textcomp" | "csquotes" | "setspace" | "titlesec" | "fancyhdr" | "lastpage"
-                | "etoolbox" | "ifthen" | "calc" | "ragged2e" | "parskip" | "tabularx"
-                | "longtable" | "makecell" | "siunitx" | "multicol" | "verbatim" | "listings"
-                | "ulem" | "soul" | "bm" | "mathrsfs" | "cancel" | "physics" | "cleveref"
-                | "natbib" | "cite" | "algorithm2e" | "algorithmicx" | "algpseudocode"
-                | "subfigure" | "wrapfig" | "rotating" | "pdflscape" | "pdfpages" | "footmisc"
-                | "hhline" | "colortbl" | "diagbox" | "tabu" | "threeparttable" | "adjustbox"
-                | "placeins" | "flafter" | "afterpage" | "emptypage" | "xurl" | "doi"
-                | "orcidlink" | "academicons" | "fontawesome5" | "epstopdf" | "transparent"
-                | "lineno" | "soulutf8" | "textgreek" | "upgreek" | "mathpazo" | "newtxtext"
-                | "newtxmath" | "times" | "helvet" | "courier" | "palatino" | "bookman"
-                | "charter" | "tgtermes" | "tgheros" | "tgcursor" | "cmbright" | "sfmath" => {}
-                other => warnings.push(format!(
-                    "package `{other}` is not natively supported in fast mode and was ignored"
-                )),
+                _ => {}
             }
         }
     }
@@ -287,7 +406,6 @@ pub fn preprocess(
     check_macro_recursion(&macro_defs)?;
 
     // ---- body rewrites -------------------------------------------------------
-    let mut raw = RawBlocks::default();
     let body = inline_inputs(&raw_body, &assets, 0)?;
     let mut body = body;
 
@@ -310,10 +428,14 @@ pub fn preprocess(
     if shim == Shim::Ieee {
         combined = rewrite_ieee_blocks(combined, &mut raw);
     }
-    combined = replace_text_scripts(&combined);
-    combined = rewrite_colors(&combined);
-    combined = rewrite_rules(&combined, &mut raw);
-    combined = resolve_includegraphics(&combined, &assets)?;
+
+    let (combined, theorem_labels) =
+        containers::rewrite(&combined, &style, &mut raw, &mut warnings)?;
+    let (combined, list_specs) =
+        body::rewrite(&combined, &style, &theorem_labels, &mut raw, &mut warnings);
+    let (combined, table_specs) = table::rewrite(&combined, &style, &mut warnings);
+    let combined = rewrite_rules(&combined, &mut raw);
+    let combined = resolve_includegraphics(&combined, &assets)?;
 
     // Validate the LaTeX we are about to convert.
     validate_braces(&combined)?;
@@ -368,8 +490,28 @@ pub fn preprocess(
         maketitle,
         hyperref,
         warnings,
-        raw_blocks: raw.0,
+        raw_blocks: raw.inline,
+        raw_open: raw.open,
+        raw_close: raw.close,
         assets,
+        colors: style.colors,
+        heading_styles: {
+            for heading in style.headings.iter_mut().flatten() {
+                heading.size = heading.size.map(|scale| scale * font_size);
+            }
+            style.headings
+        },
+        page_numbering: style.numbering,
+        page_header: style.header,
+        page_footer: style.footer,
+        headrule: style.headrule,
+        par: style.par,
+        list: style.list,
+        font_family: style.family,
+        table_inset: style.table_inset,
+        theorems: style.theorems,
+        table_specs,
+        list_specs,
     })
 }
 
@@ -520,7 +662,7 @@ fn parse_document_class(preamble: &str) -> (String, Vec<String>) {
     }
 }
 
-fn parse_usepackage(preamble: &str) -> Vec<(String, String, usize)> {
+pub(crate) fn parse_usepackage(preamble: &str) -> Vec<(String, String, usize)> {
     static RE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"\\usepackage\s*(?:\[([^\]]*)\])?\s*\{\s*([^}]*?)\s*\}").unwrap()
     });
@@ -540,7 +682,7 @@ fn parse_usepackage(preamble: &str) -> Vec<(String, String, usize)> {
         .collect()
 }
 
-fn command_arg(src: &str, command: &str) -> Option<(String, usize)> {
+pub(crate) fn command_arg(src: &str, command: &str) -> Option<(String, usize)> {
     let starts = find_command_occurrences(src, command);
     for start in starts {
         let mut i = start + 1 + command.len();
@@ -572,7 +714,7 @@ fn command_arg(src: &str, command: &str) -> Option<(String, usize)> {
 /// A LaTeX control word ends at the first non-letter character, so `\title{x}`
 /// matches while `\titlecase` does not. This avoids regex look-ahead, which the
 /// `regex` crate deliberately does not support.
-fn find_command_occurrences(src: &str, command: &str) -> Vec<usize> {
+pub(crate) fn find_command_occurrences(src: &str, command: &str) -> Vec<usize> {
     let mut out = Vec::new();
     let mut search_from = 0usize;
     while let Some(found) = src[search_from..].find('\\') {
@@ -598,7 +740,7 @@ fn find_command_occurrences(src: &str, command: &str) -> Vec<usize> {
     out
 }
 
-fn extract_braced(src: &str, open: usize) -> Option<(String, usize)> {
+pub(crate) fn extract_braced(src: &str, open: usize) -> Option<(String, usize)> {
     let bytes = src.as_bytes();
     if bytes.get(open) != Some(&b'{') {
         return None;
@@ -629,7 +771,7 @@ fn contains_command(src: &str, command: &str) -> bool {
     !find_command_occurrences(src, command).is_empty()
 }
 
-fn remove_command(src: &str, command: &str) -> String {
+pub(crate) fn remove_command(src: &str, command: &str) -> String {
     let occurrences = find_command_occurrences(src, command);
     if occurrences.is_empty() {
         return src.to_string();
@@ -669,7 +811,7 @@ fn remove_command(src: &str, command: &str) -> String {
     out
 }
 
-fn strip_comments(src: &str) -> String {
+pub(crate) fn strip_comments(src: &str) -> String {
     let mut out = String::with_capacity(src.len());
     let mut chars = src.chars().peekable();
     while let Some(c) = chars.next() {
@@ -1104,7 +1246,7 @@ fn warn_geometry(warnings: &mut Vec<String>, preamble: &str, offset: usize, opti
 }
 
 /// Accept `1in`, `2.5cm`, `20mm`, `0.5\linewidth`, `\textwidth`, `3pc`.
-fn is_length(value: &str) -> bool {
+pub(crate) fn is_length(value: &str) -> bool {
     let value = value.trim();
     if value.is_empty() {
         return false;
@@ -1663,7 +1805,7 @@ fn skip_optional_group(src: &str, mut i: usize) -> usize {
     i
 }
 
-fn take_group(src: &str, mut i: usize) -> Option<(String, usize)> {
+pub(crate) fn take_group(src: &str, mut i: usize) -> Option<(String, usize)> {
     let bytes = src.as_bytes();
     while i < bytes.len() && bytes[i].is_ascii_whitespace() {
         i += 1;
@@ -1676,7 +1818,7 @@ fn take_group(src: &str, mut i: usize) -> Option<(String, usize)> {
 }
 
 /// Split `src` on a top-level separator, ignoring separators inside braces.
-fn split_top_level(src: &str, separator: &str) -> Vec<String> {
+pub(crate) fn split_top_level(src: &str, separator: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut current = String::new();
     let bytes = src.as_bytes();
@@ -1710,73 +1852,6 @@ fn split_top_level(src: &str, separator: &str) -> Vec<String> {
         i += ch.len_utf8();
     }
     out.push(current);
-    out
-}
-
-fn replace_text_scripts(body: &str) -> String {
-    let mut out = String::with_capacity(body.len());
-    let mut i = 0usize;
-    let bytes = body.as_bytes();
-    while i < bytes.len() {
-        let rest = &body[i..];
-        let script = if rest.starts_with("\\textsubscript") {
-            Some(("\\textsubscript".len(), "_"))
-        } else if rest.starts_with("\\textsuperscript") {
-            Some(("\\textsuperscript".len(), "^"))
-        } else {
-            None
-        };
-        if let Some((cmd_len, marker)) = script {
-            let mut j = i + cmd_len;
-            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
-                j += 1;
-            }
-            if bytes.get(j) == Some(&b'{') {
-                if let Some((content, end)) = extract_braced(body, j) {
-                    // Give Typst a zero-width base and keep the argument in text mode.
-                    out.push_str(&format!("${{}}{marker}{{\\text{{{content}}}}}$"));
-                    i = end;
-                    continue;
-                }
-            }
-        }
-        let ch = body[i..].chars().next().unwrap();
-        out.push(ch);
-        i += ch.len_utf8();
-    }
-    out
-}
-
-fn rewrite_colors(body: &str) -> String {
-    // Convert `{\color{red} text}` into `\textcolor{red}{text}`.
-    let mut out = String::with_capacity(body.len());
-    let mut i = 0usize;
-    let bytes = body.as_bytes();
-    while i < bytes.len() {
-        if bytes[i] == b'{' {
-            let rest = &body[i + 1..];
-            let trimmed = rest.trim_start();
-            if let Some(after) = trimmed.strip_prefix("\\color") {
-                let color_open_rel = after.len() - after.trim_start().len();
-                if after.as_bytes().get(color_open_rel) == Some(&b'{') {
-                    let color_open =
-                        i + 1 + (rest.len() - trimmed.len()) + "\\color".len() + color_open_rel;
-                    if let Some((color, color_end)) = extract_braced(body, color_open) {
-                        // Find the group's closing brace.
-                        if let Some((_content, group_end)) = extract_braced(body, i) {
-                            let inner = body[color_end..group_end - 1].trim_start();
-                            out.push_str(&format!("\\textcolor{{{color}}}{{{inner}}}"));
-                            i = group_end;
-                            continue;
-                        }
-                    }
-                }
-            }
-        }
-        let ch = body[i..].chars().next().unwrap();
-        out.push(ch);
-        i += ch.len_utf8();
-    }
     out
 }
 
@@ -2138,8 +2213,6 @@ mod tests {
 
     #[test]
     fn rewrites_text_scripts_without_dropping_the_argument() {
-        let rewritten = replace_text_scripts(r"A\textsubscript{2} B\textsuperscript{nd}");
-        assert_eq!(rewritten, r"A${}_{\text{2}}$ B${}^{\text{nd}}$");
         let output = crate::converter::compile(
             &doc(r"A\textsubscript{2} B\textsuperscript{nd}"),
             &HashMap::new(),
@@ -2148,13 +2221,12 @@ mod tests {
         .unwrap();
         assert!(output.pdf.starts_with(b"%PDF-"));
         assert!(output.warnings.is_empty(), "{:?}", output.warnings);
+        assert!(output.typst_source.contains("baseline: -0.2em)[2]"));
+        assert!(output.typst_source.contains("baseline: 0.35em)[nd]"));
     }
 
     #[test]
     fn rewrites_color_without_duplicating_the_color_command() {
-        let rewritten = rewrite_colors(r"{\color{red} hello}");
-        assert_eq!(rewritten, r"\textcolor{red}{hello}");
-        assert!(!rewritten.contains(r"\color{red} hello"));
         let output = crate::converter::compile(
             &doc(r"{\color{red} hello}"),
             &HashMap::new(),
@@ -2163,6 +2235,15 @@ mod tests {
         .unwrap();
         assert!(output.pdf.starts_with(b"%PDF-"));
         assert!(output.warnings.is_empty(), "{:?}", output.warnings);
+        assert_eq!(
+            output
+                .typst_source
+                .to_ascii_lowercase()
+                .matches("#text(fill: rgb(\"#ff0000\"))[hello]")
+                .count(),
+            1
+        );
+        assert!(!output.typst_source.contains(r"\color"));
     }
 
     #[test]
@@ -2170,7 +2251,7 @@ mod tests {
         let mut raw = RawBlocks::default();
         let out = rewrite_rules("\\rule{0.5\\linewidth}{0.4pt}", &mut raw);
         assert!(out.starts_with("ZZFERRITEXBLOCKZZ"));
-        assert_eq!(raw.0[0], "#line(length: 50%, stroke: 0.4pt)");
+        assert_eq!(raw.inline[0], "#line(length: 50%, stroke: 0.4pt)");
     }
 
     #[test]

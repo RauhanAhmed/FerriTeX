@@ -1,14 +1,19 @@
 //! Embedded font registry.
 //!
-//! Nine New Computer Modern OpenType faces are compiled into the binary. They
-//! are parsed exactly once per process behind a [`OnceLock`], so repeated
-//! compilations never touch the filesystem and never re-parse font tables.
+//! Sixteen OpenType faces are compiled into the binary: the New Computer Modern
+//! text/math/mono family, Inter for sans-serif text, and the Font Awesome 6
+//! Free/Brands faces used by `fontawesome5` icons. They are parsed exactly once
+//! per process behind a [`OnceLock`], so repeated compilations never touch the
+//! filesystem and never re-parse font tables.
 //!
 //! | Family | Faces |
 //! | --- | --- |
 //! | New Computer Modern | Regular, Italic, Bold, Bold Italic |
 //! | New Computer Modern Math | Regular, Bold |
 //! | New Computer Modern Mono | Regular, Italic, Bold |
+//! | Inter | Regular, Italic, Bold, Bold Italic |
+//! | Font Awesome 6 Free | Solid, Regular |
+//! | Font Awesome 6 Brands | Regular |
 
 use std::sync::OnceLock;
 
@@ -16,7 +21,7 @@ use typst::foundations::Bytes;
 use typst::text::{Font, FontBook};
 
 /// The number of embedded faces. Asserted by the test-suite.
-pub const FONT_COUNT: usize = 9;
+pub const FONT_COUNT: usize = 16;
 
 /// A parsed, immutable collection of fonts and their metadata.
 #[derive(Debug)]
@@ -37,6 +42,13 @@ const FONT_DATA: &[&[u8]] = &[
     include_bytes!("../assets/fonts/NewCMMono10-Regular.otf"),
     include_bytes!("../assets/fonts/NewCMMono10-Italic.otf"),
     include_bytes!("../assets/fonts/NewCMMono10-Bold.otf"),
+    include_bytes!("../assets/fonts/Inter-Regular.ttf"),
+    include_bytes!("../assets/fonts/Inter-Italic.ttf"),
+    include_bytes!("../assets/fonts/Inter-Bold.ttf"),
+    include_bytes!("../assets/fonts/Inter-BoldItalic.ttf"),
+    include_bytes!("../assets/fonts/FontAwesome6Free-Solid.otf"),
+    include_bytes!("../assets/fonts/FontAwesome6Free-Regular.otf"),
+    include_bytes!("../assets/fonts/FontAwesome6Brands-Regular.otf"),
 ];
 
 fn build() -> FontSet {
@@ -88,7 +100,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn embeds_nine_fonts() {
+    fn embeds_all_fonts() {
         assert_eq!(font_count(), FONT_COUNT);
     }
 
@@ -106,6 +118,18 @@ mod tests {
         assert!(
             families.iter().any(|f| f == "New Computer Modern Mono"),
             "missing mono family: {families:?}"
+        );
+        assert!(
+            families.iter().any(|f| f == "Inter"),
+            "missing sans family: {families:?}"
+        );
+        assert!(
+            families.iter().any(|f| f == "Font Awesome 6 Free"),
+            "missing icon family: {families:?}"
+        );
+        assert!(
+            families.iter().any(|f| f == "Font Awesome 6 Brands"),
+            "missing brand family: {families:?}"
         );
     }
 

@@ -1,0 +1,24 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{amsmath,amsthm,siunitx,tabularx,booktabs,cleveref}
+\newtheorem{lemma}{Lemma}
+\begin{document}
+\section{Sensor calibration}
+We sampled each station at \qty{20}{\hertz} and collected \num{12000} observations.
+\begin{lemma}[Averaging bound]\label{lem:bound}
+If $|e_i|\leq \varepsilon$ for every measurement, then the mean error is at most $\varepsilon$ in magnitude.
+\end{lemma}
+\begin{proof}
+By the triangle inequality, $|\sum_i e_i|\leq \sum_i |e_i|$. Divide both sides by the sample count.
+\end{proof}
+We use \cref{lem:bound} when comparing the following calibration runs.
+
+\noindent
+\begin{tabularx}{\linewidth}{lXr}
+\toprule
+Station & Calibration procedure & Samples \\
+\midrule
+North & Reference instrument before each measurement window. & 500 \\
+South & Independent verification at the end of each window. & 750 \\
+\bottomrule
+\end{tabularx}
+\end{document}

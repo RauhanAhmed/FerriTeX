@@ -1,0 +1,28 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{parskip,setspace,fancyhdr,tcolorbox,listings,xcolor}
+\onehalfspacing
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Field Methods Lab}
+\fancyhead[R]{Autumn 2026}
+\cfoot{Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\definecolor{lake}{HTML}{185A70}
+\definecolor{mist}{HTML}{EFF8FA}
+\begin{document}
+\section*{Monitoring Report}
+This report summarizes the first month of stream temperature readings at three stations.
+
+Readings were collected every fifteen minutes. The analysis excludes intervals with missing timestamps.
+\begin{tcolorbox}[title=Quality check,colback=mist,colframe=lake]
+Flag the gap before computing a daily mean. Keep missing readings distinct from measured zeroes.
+\end{tcolorbox}
+\subsection*{Reproducible analysis}
+\begin{lstlisting}[language=Python]
+def daily_mean(readings):
+    valid = [value for value in readings if value is not None]
+    return sum(valid) / len(valid) if valid else None
+\end{lstlisting}
+Use \lstinline|daily_mean| only after checking the timestamp gaps.
+\end{document}

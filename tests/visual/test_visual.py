@@ -33,6 +33,10 @@ VISUAL_FIXTURES = [
     "tables_booktabs.tex",
     "jakes_resume.tex",
     "ieee_two_column.tex",
+    "overleaf_titlesec_cv.tex",
+    "overleaf_minipage_cv.tex",
+    "overleaf_modern_report.tex",
+    "overleaf_stem_paper.tex",
 ]
 
 

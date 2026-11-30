@@ -1,0 +1,31 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{xcolor,titlesec,multicol,enumitem,array}
+\definecolor{darkblue}{RGB}{0,51,102}
+\titleformat{\section}{\Large\bfseries\color{darkblue}}{}{0em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\pagenumbering{gobble}
+\newcommand{\cvheader}[1]{\begin{center}{\color{darkblue}\Large\textbf{#1}}\\
+Seattle, WA \quad jordan@example.com\end{center}}
+\begin{document}
+\cvheader{Jordan Kim}
+\vspace{-10pt}
+\section*{Experience}
+\begin{tabular}{p{0.7\linewidth}r}
+\textbf{Software Engineer, Northwind Research} & 2022--Present \\
+Maintained data quality tools for a team of six analysts. \\
+\textbf{Research Assistant, Cascadia University} & 2020--2022 \\
+Prepared reproducible notebooks for a regional water survey. \\
+\end{tabular}
+\section*{Selected Projects}
+\begin{itemize}[leftmargin=*,nosep,label=--]
+\item Designed a dashboard that made sensor outages visible to field teams.
+\item Wrote a migration guide for a shared geospatial database.
+\end{itemize}
+\section*{Skills}
+\begin{multicols}{2}
+\textbf{Languages}\\ Python, Rust, and SQL
+\columnbreak
+\textbf{Tools}\\ Git, PostgreSQL, and QGIS
+\end{multicols}
+\end{document}

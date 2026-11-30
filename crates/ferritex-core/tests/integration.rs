@@ -8,6 +8,95 @@ use std::time::Instant;
 
 use ferritex_core::{compile, compile_batch, CompileOptions, FerriError};
 
+#[test]
+fn equation_reference_is_converted_not_escaped_as_prose() {
+    let out = compile(
+        &doc(r"\begin{equation}x=1\label{eq:x}\end{equation} Eq. \eqref{eq:x}."),
+        &HashMap::new(),
+        &CompileOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(out.page_count, 1);
+    assert!(out
+        .typst_source
+        .contains(r"(#ref(<eq-x>, supplement: none))"));
+    assert!(!out.typst_source.contains(r"\#ref"));
+}
+
+#[test]
+fn table_applies_row_and_cell_colors_in_pdf() {
+    let out = compile(
+        &doc(r"\begin{tabular}{p{.5\linewidth}r}
+        \rowcolor{yellow} Label & \cellcolor[RGB]{0,51,102} Value \\
+        Short row \\
+        \end{tabular}"),
+        &HashMap::new(),
+        &CompileOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(out.page_count, 1);
+    assert!(out.warnings.is_empty(), "{:?}", out.warnings);
+    assert!(out
+        .typst_source
+        .contains("if x == 1 and y == 0 { rgb(\"#003366\") }"));
+    assert!(out.typst_source.contains("if y == 0 { rgb(\"#FFFF00\") }"));
+    assert!(out.typst_source.contains("[Short row], []"));
+}
+
+#[test]
+fn paracol_lowers_a_single_switch_and_rejects_independent_streams() {
+    let source = r"\documentclass{article}
+        \usepackage{paracol}\columnratio{0.4}
+        \begin{document}
+        \begin{paracol}{2}
+        Left stream \switchcolumn Right stream
+        \end{paracol}
+        \end{document}";
+    let out = compile(source, &HashMap::new(), &CompileOptions::default()).unwrap();
+    assert_eq!(out.page_count, 1);
+    assert!(out.typst_source.contains("#grid(columns: (0.4fr, 0.6fr)"));
+    assert!(out.typst_source.contains("Left stream"));
+    assert!(out.typst_source.contains("Right stream"));
+    assert!(!out.typst_source.contains("ZZFERRITEX"));
+
+    let source = source.replace("Right stream", r"Right stream \switchcolumn Continued");
+    let err = compile(&source, &HashMap::new(), &CompileOptions::default()).unwrap_err();
+    assert!(
+        matches!(err, FerriError::Unsupported { feature, .. } if feature == "environment:paracol")
+    );
+}
+
+#[test]
+fn verbatim_preserves_percent_and_unbalanced_literal_braces() {
+    let out = compile(
+        &doc("\\begin{lstlisting}[language=Python]\nx = 7 % 3\nprint(\"{\")\n\\end{lstlisting}\nInline \\verb|7 % 3|."),
+        &HashMap::new(),
+        &CompileOptions::default(),
+    ).unwrap();
+    assert_eq!(out.page_count, 1);
+    assert!(out
+        .typst_source
+        .contains("```python\nx = 7 % 3\nprint(\"{\")\n```"));
+    assert!(out.typst_source.contains("#raw(\"7 % 3\")"));
+}
+
+#[test]
+fn environment_color_closes_before_following_prose() {
+    let out = compile(
+        &doc(r"\begin{center}\color{blue} Centered text\end{center} Following text"),
+        &HashMap::new(),
+        &CompileOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(out.page_count, 1);
+    let body = out.typst_source.split("#align(center)[").last().unwrap();
+    let (center, after) = body.split_once("Following text").unwrap();
+    assert!(center.contains("#set text(fill: rgb(\"#0000FF\"))"));
+    assert!(center.contains("Centered text"));
+    assert_eq!(center.matches(']').count(), 2);
+    assert!(!after.contains("ZZFERRITEX"));
+}
+
 fn doc(body: &str) -> String {
     format!("\\documentclass{{article}}\\begin{{document}}{body}\\end{{document}}")
 }

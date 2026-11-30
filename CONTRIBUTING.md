@@ -94,6 +94,9 @@ Conventional Commits, imperative mood, subject under 50 characters. Explain the
 
 ## Releases
 
+Build a local fast wheel with `maturin build --release --compression-level 9`
+to match release compression when measuring artifact size.
+
 Run the Release workflow manually to build and smoke-test the platform matrix
 without publishing. Before tagging, update the Cargo workspace and all three
 Python versions, finalize the changelog, review bundled notices, and configure

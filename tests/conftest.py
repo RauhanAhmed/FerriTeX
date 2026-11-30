@@ -17,6 +17,10 @@ OK_FIXTURES = [
     "with_images.tex",
     "unicode_accents.tex",
     "custom_local_cls.tex",
+    "overleaf_titlesec_cv.tex",
+    "overleaf_minipage_cv.tex",
+    "overleaf_modern_report.tex",
+    "overleaf_stem_paper.tex",
 ]
 
 FAILING_FIXTURES = [
@@ -24,6 +28,7 @@ FAILING_FIXTURES = [
     "malformed_braces.tex",
     "recursive_macro.tex",
     "empty.tex",
+    "overleaf_wrapfig.tex",
 ]
 
 

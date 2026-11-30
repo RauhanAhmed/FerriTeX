@@ -70,12 +70,18 @@ dependencies needed to build the companion from source.
 | `full` | Documents that rely on native TeX behavior, such as TikZ | Embedded [Tectonic](https://tectonic-typesetting.github.io/), no external TeX executable; uses disk and may fetch support files |
 | `auto` | Workflows that explicitly allow fallback | Tries `fast` first and switches on a detected `UnsupportedFeatureError`, not on syntax failures |
 
-The fast path covers common constructs such as sections, lists, equations,
-booktabs tables, image inclusion, and simple class macros. The
-[fixture gallery](tests/fixtures) includes Jake-style résumés and IEEE-style
-papers. These renderings are not a promise of pixel parity with `pdflatex`;
-not every unsupported construct is detected. For submission-critical documents,
-check the rendered output against your target engine.
+The fast path covers common `titlesec` and `fancyhdr` settings, scoped colors,
+side-by-side minipages, `multicols`, `tabularx`, compact lists, code listings,
+theorem blocks, and common `siunitx` commands. It embeds Inter and Font Awesome
+alongside New Computer Modern. The [fixture gallery](tests/fixtures) includes
+résumés, reports, and papers that exercise these features.
+
+Fast mode supports the two-column, single-switch form of `paracol`; independent
+column streams and packages such as `wrapfig`, `pdfpages`, `algorithm2e`, and
+`biblatex` need the full engine. Package support is not a promise of complete
+TeX semantics or pixel parity, and not every unsupported construct is detected.
+For submission-critical documents, check the rendered output against your
+target engine.
 
 If you can choose a new source format, Typst is a strong option in its own
 right. If you need TeX package semantics, use a native TeX engine. FerriTeX

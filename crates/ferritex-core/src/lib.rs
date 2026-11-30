@@ -23,6 +23,7 @@
 
 pub mod converter;
 pub mod error;
+mod fa_icons;
 pub mod fonts;
 pub mod preprocessor;
 pub mod style;

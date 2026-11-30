@@ -152,7 +152,12 @@ fn convert_body(prepared: &PreparedDocument, warnings: &mut Vec<String>) -> Resu
             for warning in result.warnings {
                 warnings.push(warning.to_string());
             }
-            Ok(postprocess_typst(&result.output))
+            let cleaned = postprocess_typst(&result.output);
+            Ok(crate::preprocessor::apply_table_specs(
+                &cleaned,
+                &prepared.table_specs,
+                prepared.table_inset.as_deref(),
+            ))
         }
         Err(_) => Err(FerriError::compilation(
             "the LaTeX converter panicked",

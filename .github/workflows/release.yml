@@ -46,7 +46,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: '2_28'
-          args: --locked --release --out wheelhouse
+          args: --locked --release --compression-level 9 --out wheelhouse
 
       - name: Install companion dependencies (macOS)
         if: runner.os == 'macOS'
