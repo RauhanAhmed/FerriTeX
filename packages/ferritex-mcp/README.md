@@ -1,5 +1,10 @@
 # ferritex-mcp
 
+<p align="center">
+  <a href="https://pypi.org/project/ferritex-mcp/"><img alt="PyPI" src="https://img.shields.io/pypi/v/ferritex-mcp"></a>
+  <a href="https://m8ven.ai/mcp/rauhanahmed-ferritex-237uq4?s=readme"><img alt="M8ven Score" src="https://m8ven.ai/badge/mcp/rauhanahmed-ferritex-237uq4?v=4f3287424c9f48f726be0f1989af2ec8"></a>
+</p>
+
 A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes
 [FerriTeX](https://github.com/RauhanAhmed/FerriTeX) to AI agents. An agent can turn LaTeX into a PDF
 and validate LaTeX in a self-correction loop — without a TeX Live install and

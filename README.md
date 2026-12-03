@@ -8,8 +8,10 @@
 <p align="center">
   <a href="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/release.yml"><img alt="Wheel builds" src="https://github.com/RauhanAhmed/FerriTeX/actions/workflows/release.yml/badge.svg"></a>
+  <a href="https://pypi.org/project/ferritex/"><img alt="PyPI" src="https://img.shields.io/pypi/v/ferritex"></a>
   <a href="https://github.com/RauhanAhmed/FerriTeX#install"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB"></a>
   <a href="https://github.com/RauhanAhmed/FerriTeX/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0E7C61"></a>
+  <a href="https://m8ven.ai/mcp/rauhanahmed-ferritex-237uq4?s=readme"><img alt="M8ven Score" src="https://m8ven.ai/badge/mcp/rauhanahmed-ferritex-237uq4?v=4f3287424c9f48f726be0f1989af2ec8"></a>
 </p>
 
 Your notebook, CI job, or agent already has the LaTeX. It shouldn't need a
